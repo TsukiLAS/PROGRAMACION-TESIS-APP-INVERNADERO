@@ -17,6 +17,7 @@ import hmac
 import json
 import secrets
 import sqlite3
+import statistics
 import threading
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -333,6 +334,22 @@ class Database:
                     volumen_probeta_vr_ml REAL,
                     cmd_id TEXT,
                     notes TEXT NOT NULL DEFAULT ''
+                );
+
+                CREATE TABLE IF NOT EXISTS ia_eval_logs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    consulta_id INTEGER NOT NULL,
+                    timestamp TEXT NOT NULL,
+                    pregunta TEXT NOT NULL,
+                    snapshot_telemetria_real TEXT NOT NULL,
+                    respuesta_llm TEXT NOT NULL,
+                    stt_ms REAL NOT NULL DEFAULT 0.0,
+                    llm_ms REAL NOT NULL DEFAULT 0.0,
+                    tts_ms REAL NOT NULL DEFAULT 0.0,
+                    interpretacion INTEGER,
+                    recuperacion_datos INTEGER,
+                    coherencia INTEGER,
+                    fidelidad INTEGER
                 );
                 """
             )
@@ -1141,6 +1158,132 @@ class Database:
             return [dict(r) for r in rows]
 
     # ------------------------------------------------------------------
+    # Telemetría Reciente y Evaluación de 50 Consultas IA (Tesis)
+    # ------------------------------------------------------------------
+    def get_recent_telemetry(self, limit: int = 30) -> List[Dict[str, Any]]:
+        """Retorna las últimas `limit` lecturas reales en orden cronológico."""
+        if limit <= 0:
+            return []
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM telemetry_history ORDER BY id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            return [dict(r) for r in reversed(rows)]
+
+    def add_ia_eval_log(
+        self,
+        *,
+        pregunta: str,
+        snapshot_telemetria_real: str,
+        respuesta_llm: str,
+        stt_ms: float = 0.0,
+        llm_ms: float = 0.0,
+        tts_ms: float = 0.0,
+        interpretacion: Optional[int] = None,
+        recuperacion_datos: Optional[int] = None,
+        coherencia: Optional[int] = None,
+        fidelidad: Optional[int] = None,
+        consulta_id: Optional[int] = None,
+        timestamp: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        ts = timestamp or _pc_now_iso()
+        with self._lock:
+            if consulta_id is None:
+                row_max = self._conn.execute(
+                    "SELECT COALESCE(MAX(consulta_id), 0) AS max_id FROM ia_eval_logs"
+                ).fetchone()
+                assigned_id = int(row_max["max_id"]) + 1
+            else:
+                assigned_id = int(consulta_id)
+
+            cur = self._conn.execute(
+                """
+                INSERT INTO ia_eval_logs (
+                    consulta_id, timestamp, pregunta, snapshot_telemetria_real,
+                    respuesta_llm, stt_ms, llm_ms, tts_ms,
+                    interpretacion, recuperacion_datos, coherencia, fidelidad
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    assigned_id,
+                    ts,
+                    pregunta,
+                    snapshot_telemetria_real,
+                    respuesta_llm,
+                    float(stt_ms),
+                    float(llm_ms),
+                    float(tts_ms),
+                    interpretacion,
+                    recuperacion_datos,
+                    coherencia,
+                    fidelidad,
+                ),
+            )
+            row = self._conn.execute(
+                "SELECT * FROM ia_eval_logs WHERE id = ?", (cur.lastrowid,)
+            ).fetchone()
+            return dict(row)
+
+    def list_ia_eval_logs(self, limit: int = 100) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM ia_eval_logs ORDER BY consulta_id ASC, id ASC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def get_ia_eval_summary(self, target_total: int = 50) -> Dict[str, Any]:
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT stt_ms, llm_ms, tts_ms,
+                       interpretacion, recuperacion_datos, coherencia, fidelidad
+                FROM ia_eval_logs
+                """
+            ).fetchall()
+            total = len(rows)
+            if total == 0:
+                return {
+                    "total": 0,
+                    "target": target_total,
+                    "remaining": target_total,
+                    "completed": False,
+                    "avg_stt_ms": 0.0,
+                    "avg_llm_ms": 0.0,
+                    "avg_tts_ms": 0.0,
+                    "avg_precision_score": None,
+                }
+            avg_stt = round(sum(float(r["stt_ms"]) for r in rows) / total, 3)
+            avg_llm = round(sum(float(r["llm_ms"]) for r in rows) / total, 3)
+            avg_tts = round(sum(float(r["tts_ms"]) for r in rows) / total, 3)
+            rubric_scores: List[float] = []
+            for r in rows:
+                for col in (
+                    "interpretacion",
+                    "recuperacion_datos",
+                    "coherencia",
+                    "fidelidad",
+                ):
+                    if r[col] is not None:
+                        rubric_scores.append(float(r[col]))
+            avg_prec = (
+                round(sum(rubric_scores) / len(rubric_scores), 3)
+                if rubric_scores
+                else None
+            )
+            return {
+                "total": total,
+                "target": target_total,
+                "remaining": max(0, target_total - total),
+                "completed": total >= target_total,
+                "avg_stt_ms": avg_stt,
+                "avg_llm_ms": avg_llm,
+                "avg_tts_ms": avg_tts,
+                "avg_precision_score": avg_prec,
+            }
+
+    # ------------------------------------------------------------------
     # Respaldo Diario y Cierre
     # ------------------------------------------------------------------
     def backup_daily(self, backup_date: Optional[str] = None) -> Path:
@@ -1160,3 +1303,97 @@ class Database:
     def close(self) -> None:
         with self._lock:
             self._conn.close()
+
+
+def enrich_dosificacion_trial(trial: Dict[str, Any]) -> Dict[str, Any]:
+    """Calcula errores absolutos y relativos entre objetivo, V_p y V_r."""
+    obj = float(trial["volumen_objetivo_ml"])
+    vp = float(trial["volumen_sensor_vp_ml"])
+    vr_raw = trial.get("volumen_probeta_vr_ml")
+    vr = float(vr_raw) if vr_raw is not None else None
+
+    error_vp = round(vp - obj, 3)
+    error_rel_vp = round(abs(vp - obj) / obj * 100.0, 2) if obj > 0 else None
+
+    if vr is not None:
+        error_vr: Optional[float] = round(vr - obj, 3)
+        error_vp_vr: Optional[float] = round(vp - vr, 3)
+        error_rel_vr: Optional[float] = (
+            round(abs(vr - obj) / obj * 100.0, 2) if obj > 0 else None
+        )
+        error_rel_vp_vr: Optional[float] = (
+            round(abs(vp - vr) / vr * 100.0, 2) if vr > 0 else None
+        )
+    else:
+        error_vr = None
+        error_vp_vr = None
+        error_rel_vr = None
+        error_rel_vp_vr = None
+
+    return {
+        **trial,
+        "error_vp_ml": error_vp,
+        "error_relativo_vp_pct": error_rel_vp,
+        "error_vr_ml": error_vr,
+        "error_sensor_vs_probeta_ml": error_vp_vr,
+        "error_relativo_vr_pct": error_rel_vr,
+        "error_relativo_sensor_vs_probeta_pct": error_rel_vp_vr,
+    }
+
+
+def compute_dosificacion_metrics(
+    trials: List[Dict[str, Any]], *, objetivo_ensayos: int = 20
+) -> Dict[str, Any]:
+    """Calcula errores medios (MAE) y desviaciones estándar de dosificación."""
+    enriched = [enrich_dosificacion_trial(t) for t in trials]
+    total = len(enriched)
+    if total == 0:
+        return {
+            "total_ensayos": 0,
+            "objetivo_ensayos": objetivo_ensayos,
+            "ensayos_con_probeta": 0,
+            "mae_vp_ml": 0.0,
+            "std_error_vp_ml": 0.0,
+            "mae_vr_ml": None,
+            "std_error_vr_ml": None,
+            "mae_sensor_vs_probeta_ml": None,
+            "std_sensor_vs_probeta_ml": None,
+        }
+
+    err_vp_list = [float(t["error_vp_ml"]) for t in enriched]
+    mae_vp = round(sum(abs(e) for e in err_vp_list) / total, 3)
+    std_vp = round(statistics.stdev(err_vp_list), 3) if total >= 2 else 0.0
+
+    with_vr = [t for t in enriched if t["error_vr_ml"] is not None]
+    n_vr = len(with_vr)
+    if n_vr > 0:
+        err_vr_list = [float(t["error_vr_ml"]) for t in with_vr]
+        err_vp_vr_list = [float(t["error_sensor_vs_probeta_ml"]) for t in with_vr]
+        mae_vr: Optional[float] = round(sum(abs(e) for e in err_vr_list) / n_vr, 3)
+        std_vr: Optional[float] = (
+            round(statistics.stdev(err_vr_list), 3) if n_vr >= 2 else 0.0
+        )
+        mae_vp_vr: Optional[float] = round(
+            sum(abs(e) for e in err_vp_vr_list) / n_vr, 3
+        )
+        std_vp_vr: Optional[float] = (
+            round(statistics.stdev(err_vp_vr_list), 3) if n_vr >= 2 else 0.0
+        )
+    else:
+        mae_vr = None
+        std_vr = None
+        mae_vp_vr = None
+        std_vp_vr = None
+
+    return {
+        "total_ensayos": total,
+        "objetivo_ensayos": objetivo_ensayos,
+        "ensayos_con_probeta": n_vr,
+        "mae_vp_ml": mae_vp,
+        "std_error_vp_ml": std_vp,
+        "mae_vr_ml": mae_vr,
+        "std_error_vr_ml": std_vr,
+        "mae_sensor_vs_probeta_ml": mae_vp_vr,
+        "std_sensor_vs_probeta_ml": std_vp_vr,
+    }
+

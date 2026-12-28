@@ -11,6 +11,8 @@ Integra:
 from __future__ import annotations
 
 import asyncio
+import base64
+import binascii
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -20,6 +22,7 @@ from typing import Any, Dict, List, Literal, Optional
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, WebSocket, WebSocketDisconnect, status
 from pydantic import BaseModel, Field
 
+from backend.ai.assistant import EdenAssistant
 from backend.core.config import (
     AXIS_X_MAX_MM,
     AXIS_X_MIN_MM,
@@ -27,6 +30,7 @@ from backend.core.config import (
     AXIS_Y_MIN_MM,
     AXIS_Z_MAX_MM,
     AXIS_Z_MIN_MM,
+    EXPORTS_DIR,
     POT_IDS,
     SIMULATION_MODE,
     ensure_runtime_dirs,
@@ -42,8 +46,14 @@ from backend.core.protocol import (
     WaterCommand,
 )
 from backend.core.scheduler import GreenhouseScheduler
-from backend.db.database import Database, load_encarta_botanica
+from backend.db.database import (
+    Database,
+    compute_dosificacion_metrics,
+    enrich_dosificacion_trial,
+    load_encarta_botanica,
+)
 from backend.db.exporters import ThesisCSVExporter
+from backend.profiler.profiler_worker import ProfilerWorker
 from backend.serial_comm.serial_worker import SerialWorker, list_serial_ports
 
 logger = logging.getLogger(__name__)
@@ -168,6 +178,48 @@ class DosificacionTrialRequest(BaseModel):
     notes: str = ""
 
 
+class AIChatRequest(BaseModel):
+    text: Optional[str] = None
+    audio_base64: Optional[str] = None
+    mode: Optional[Literal["primaria", "secundaria"]] = None
+    lang: Optional[Literal["es", "en"]] = None
+    synthesize_audio: bool = True
+    speech_rate: float = Field(default=1.0, ge=0.5, le=2.0)
+    log_for_eval: bool = False
+    save_audio_file: bool = False
+
+
+class ProfilerControlRequest(BaseModel):
+    action: Literal["start", "stop"]
+    escenario: Optional[
+        Literal["1_reposo", "2_movimiento_sin_ia", "3_solo_ia", "4_simultaneo"]
+    ] = None
+    duration_s: Optional[float] = Field(default=None, gt=0.0, le=3600.0)
+    sample_interval_s: Optional[float] = Field(default=None, ge=0.05, le=60.0)
+
+
+class ProfilerStartRequest(BaseModel):
+    escenario: Literal[
+        "1_reposo", "2_movimiento_sin_ia", "3_solo_ia", "4_simultaneo"
+    ]
+    duration_s: Optional[float] = Field(default=None, gt=0.0, le=3600.0)
+    sample_interval_s: Optional[float] = Field(default=None, ge=0.05, le=60.0)
+
+
+class EvalIARequest(BaseModel):
+    pregunta: str = Field(..., min_length=1)
+    respuesta_llm: str = Field(..., min_length=1)
+    snapshot_telemetria_real: Optional[str] = None
+    stt_ms: float = Field(default=0.0, ge=0.0)
+    llm_ms: float = Field(default=0.0, ge=0.0)
+    tts_ms: float = Field(default=0.0, ge=0.0)
+    interpretacion: Optional[int] = Field(default=None, ge=0, le=5)
+    recuperacion_datos: Optional[int] = Field(default=None, ge=0, le=5)
+    coherencia: Optional[int] = Field(default=None, ge=0, le=5)
+    fidelidad: Optional[int] = Field(default=None, ge=0, le=5)
+    consulta_id: Optional[int] = Field(default=None, ge=1)
+
+
 # ---------------------------------------------------------------------------
 # Helpers de dominio
 # ---------------------------------------------------------------------------
@@ -259,6 +311,8 @@ def create_app(
     exporter: Optional[ThesisCSVExporter] = None,
     serial_worker: Optional[SerialWorker] = None,
     scheduler: Optional[GreenhouseScheduler] = None,
+    assistant: Optional[EdenAssistant] = None,
+    profiler: Optional[ProfilerWorker] = None,
     ws_interval_s: float = 1.0,
     start_serial: bool = True,
     start_scheduler: bool = True,
@@ -301,11 +355,18 @@ def create_app(
         active_scheduler = scheduler or GreenhouseScheduler(
             active_db, active_worker
         )
+        active_assistant = assistant or EdenAssistant(species_by_id=species_by_id)
+        active_profiler = profiler or ProfilerWorker(
+            exporter=active_exporter,
+            telemetry_provider=active_worker.get_latest_telemetry,
+        )
 
         fastapi_app.state.db = active_db
         fastapi_app.state.exporter = active_exporter
         fastapi_app.state.serial_worker = active_worker
         fastapi_app.state.scheduler = active_scheduler
+        fastapi_app.state.assistant = active_assistant
+        fastapi_app.state.profiler = active_profiler
         fastapi_app.state.species_by_id = species_by_id
 
         if start_serial and not active_worker.is_running:
@@ -316,6 +377,10 @@ def create_app(
         try:
             yield
         finally:
+            try:
+                active_profiler.stop_session()
+            except Exception:
+                logger.exception("Error deteniendo ProfilerWorker al cerrar")
             if start_scheduler:
                 await active_scheduler.stop()
             if start_serial and active_worker.is_running:
@@ -348,6 +413,12 @@ def create_app(
 
     def get_scheduler() -> GreenhouseScheduler:
         return fastapi_app.state.scheduler
+
+    def get_assistant() -> EdenAssistant:
+        return fastapi_app.state.assistant
+
+    def get_profiler() -> ProfilerWorker:
+        return fastapi_app.state.profiler
 
     def get_current_session(
         authorization: Optional[str] = Header(default=None),
@@ -1002,8 +1073,11 @@ def create_app(
     def list_dosificacion(
         _admin: Dict[str, Any] = Depends(require_admin),
         database: Database = Depends(get_db),
-    ) -> List[Dict[str, Any]]:
-        return database.list_dosificacion_trials()
+    ) -> Dict[str, Any]:
+        trials = database.list_dosificacion_trials()
+        enriched = [enrich_dosificacion_trial(t) for t in trials]
+        summary = compute_dosificacion_metrics(trials)
+        return {"trials": enriched, "summary": summary}
 
     @fastapi_app.post("/api/thesis/dosificacion", status_code=status.HTTP_201_CREATED)
     def add_dosificacion(
@@ -1030,7 +1104,213 @@ def create_app(
             pulsos_flujo=payload.pulsos_flujo,
             volumen_probeta_Vr_ml=payload.volumen_probeta_vr_ml,
         )
-        return trial
+        all_trials = database.list_dosificacion_trials()
+        return {
+            **enrich_dosificacion_trial(trial),
+            "summary": compute_dosificacion_metrics(all_trials),
+        }
+
+    # ------------------------------------------------------------------
+    # Fase 4: Edge AI Local (EVA), Perfilador 4 Escenarios y Eval-IA
+    # ------------------------------------------------------------------
+    @fastapi_app.post("/api/ai/chat")
+    async def ai_chat(
+        payload: AIChatRequest,
+        _session: Dict[str, Any] = Depends(get_current_session),
+        database: Database = Depends(get_db),
+        worker: SerialWorker = Depends(get_worker),
+        exp: ThesisCSVExporter = Depends(get_exporter),
+        eden_ai: EdenAssistant = Depends(get_assistant),
+        prof: ProfilerWorker = Depends(get_profiler),
+    ) -> Dict[str, Any]:
+        audio_bytes: Optional[bytes] = None
+        if payload.audio_base64:
+            try:
+                audio_bytes = base64.b64decode(payload.audio_base64, validate=True)
+            except (binascii.Error, ValueError) as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="audio_base64 inválido.",
+                ) from exc
+
+        if not (payload.text and payload.text.strip()) and not audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Debe enviar texto o audio_base64 para consultar a EVA.",
+            )
+
+        settings = database.get_settings()
+        mode = payload.mode or str(settings.get("pedagogical_mode", "primaria"))
+        lang = payload.lang or str(settings.get("language", "es"))
+        telemetry = (
+            worker.get_latest_telemetry() if worker.status == "CONNECTED" else None
+        )
+        recent_telemetry = database.get_recent_telemetry(limit=30)
+        watering_logs = database.list_watering_logs(limit=40)
+        pots = database.list_pots()
+
+        audio_out_path: Optional[Path] = None
+        if payload.save_audio_file:
+            ts_tag = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+            audio_out_path = EXPORTS_DIR / "audio" / f"eva_{ts_tag}.wav"
+
+        response = await asyncio.to_thread(
+            eden_ai.chat,
+            text=payload.text,
+            audio_bytes=audio_bytes,
+            mode=mode,
+            lang=lang,
+            telemetry=telemetry,
+            recent_telemetry=recent_telemetry,
+            watering_logs=watering_logs,
+            pots=pots,
+            species_by_id=species_by_id,
+            synthesize_audio=payload.synthesize_audio,
+            speech_rate=payload.speech_rate,
+            save_audio_path=audio_out_path,
+        )
+
+        if prof.is_recording:
+            prof.record_inference_sample(
+                stt_ms=response.stt_ms,
+                llm_ms=response.llm_ms,
+                tts_ms=response.tts_ms,
+                total_ia_ms=response.total_ia_ms,
+            )
+
+        if payload.log_for_eval:
+            eval_row = database.add_ia_eval_log(
+                pregunta=response.pregunta,
+                snapshot_telemetria_real=response.snapshot_telemetria_real,
+                respuesta_llm=response.respuesta_texto,
+                stt_ms=response.stt_ms,
+                llm_ms=response.llm_ms,
+                tts_ms=response.tts_ms,
+            )
+            exp.append_consulta_ia(
+                consulta_id=int(eval_row["consulta_id"]),
+                pregunta=eval_row["pregunta"],
+                snapshot_telemetria_real=eval_row["snapshot_telemetria_real"],
+                respuesta_llm=eval_row["respuesta_llm"],
+                stt_ms=eval_row["stt_ms"],
+                llm_ms=eval_row["llm_ms"],
+                tts_ms=eval_row["tts_ms"],
+                timestamp=eval_row["timestamp"],
+            )
+
+        return response.to_dict()
+
+    @fastapi_app.get("/api/thesis/profiler")
+    def get_profiler_status(
+        _admin: Dict[str, Any] = Depends(require_admin),
+        prof: ProfilerWorker = Depends(get_profiler),
+    ) -> Dict[str, Any]:
+        return prof.get_status()
+
+    @fastapi_app.post("/api/thesis/profiler")
+    def control_profiler(
+        payload: ProfilerControlRequest,
+        _admin: Dict[str, Any] = Depends(require_admin),
+        prof: ProfilerWorker = Depends(get_profiler),
+    ) -> Dict[str, Any]:
+        if payload.action == "start":
+            if payload.escenario is None:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Debe indicar `escenario` para iniciar el perfilador.",
+                )
+            return prof.start_session(
+                payload.escenario,
+                duration_s=payload.duration_s,
+                sample_interval_s=payload.sample_interval_s,
+            )
+        return prof.stop_session()
+
+    @fastapi_app.post("/api/thesis/profiler/start")
+    def start_profiler(
+        payload: ProfilerStartRequest,
+        _admin: Dict[str, Any] = Depends(require_admin),
+        prof: ProfilerWorker = Depends(get_profiler),
+    ) -> Dict[str, Any]:
+        return prof.start_session(
+            payload.escenario,
+            duration_s=payload.duration_s,
+            sample_interval_s=payload.sample_interval_s,
+        )
+
+    @fastapi_app.post("/api/thesis/profiler/stop")
+    def stop_profiler(
+        _admin: Dict[str, Any] = Depends(require_admin),
+        prof: ProfilerWorker = Depends(get_profiler),
+    ) -> Dict[str, Any]:
+        return prof.stop_session()
+
+    @fastapi_app.get("/api/thesis/eval-ia")
+    def list_eval_ia(
+        limit: int = Query(default=100, ge=1, le=500),
+        _admin: Dict[str, Any] = Depends(require_admin),
+        database: Database = Depends(get_db),
+    ) -> Dict[str, Any]:
+        return {
+            "summary": database.get_ia_eval_summary(50),
+            "logs": database.list_ia_eval_logs(limit=limit),
+        }
+
+    @fastapi_app.post("/api/thesis/eval-ia", status_code=status.HTTP_201_CREATED)
+    def add_eval_ia(
+        payload: EvalIARequest,
+        _admin: Dict[str, Any] = Depends(require_admin),
+        database: Database = Depends(get_db),
+        worker: SerialWorker = Depends(get_worker),
+        exp: ThesisCSVExporter = Depends(get_exporter),
+        eden_ai: EdenAssistant = Depends(get_assistant),
+    ) -> Dict[str, Any]:
+        snapshot = payload.snapshot_telemetria_real
+        if snapshot is None:
+            telemetry = (
+                worker.get_latest_telemetry()
+                if worker.status == "CONNECTED"
+                else None
+            )
+            snapshot = eden_ai.build_telemetry_snapshot(telemetry)
+
+        record = database.add_ia_eval_log(
+            pregunta=payload.pregunta,
+            snapshot_telemetria_real=snapshot,
+            respuesta_llm=payload.respuesta_llm,
+            stt_ms=payload.stt_ms,
+            llm_ms=payload.llm_ms,
+            tts_ms=payload.tts_ms,
+            interpretacion=payload.interpretacion,
+            recuperacion_datos=payload.recuperacion_datos,
+            coherencia=payload.coherencia,
+            fidelidad=payload.fidelidad,
+            consulta_id=payload.consulta_id,
+        )
+        exp.append_consulta_ia(
+            consulta_id=int(record["consulta_id"]),
+            pregunta=record["pregunta"],
+            snapshot_telemetria_real=record["snapshot_telemetria_real"],
+            respuesta_llm=record["respuesta_llm"],
+            stt_ms=record["stt_ms"],
+            llm_ms=record["llm_ms"],
+            tts_ms=record["tts_ms"],
+            interpretacion=(
+                "" if record["interpretacion"] is None else record["interpretacion"]
+            ),
+            recuperacion_datos=(
+                ""
+                if record["recuperacion_datos"] is None
+                else record["recuperacion_datos"]
+            ),
+            coherencia="" if record["coherencia"] is None else record["coherencia"],
+            fidelidad="" if record["fidelidad"] is None else record["fidelidad"],
+            timestamp=record["timestamp"],
+        )
+        return {
+            "record": record,
+            "summary": database.get_ia_eval_summary(50),
+        }
 
     # ------------------------------------------------------------------
     # WebSocket de Telemetría 1 Hz
