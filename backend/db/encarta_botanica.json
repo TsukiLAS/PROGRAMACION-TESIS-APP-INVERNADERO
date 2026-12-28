@@ -1,0 +1,405 @@
+{
+  "version": "1.0",
+  "species": [
+    {
+      "id": "rabanito",
+      "scientific_name": "Raphanus sativus",
+      "image": "assets/plants/rabanito.webp",
+      "ideal_ranges": {
+        "soil_moisture_min_pct": 55.0,
+        "soil_moisture_max_pct": 75.0,
+        "air_temp_min_c": 15.0,
+        "air_temp_max_c": 24.0,
+        "soil_temp_min_c": 14.0,
+        "soil_temp_max_c": 22.0,
+        "air_humidity_min_pct": 50.0,
+        "air_humidity_max_pct": 75.0,
+        "recommended_water_ml": 35.0,
+        "recommended_z_mm": 150.0,
+        "harvest_days": 28
+      },
+      "translations": {
+        "es": {
+          "common_name": "Rabanito",
+          "primaria": {
+            "summary": "Es una raíz redonda y crujiente de color rojo brillante que crece muy rápido debajo de la tierra.",
+            "care_tip": "Mantén su tierra húmeda como una esponja escurrida, sin formar charcos.",
+            "did_you_know": "¿Sabías qué? El rabanito es una de las plantas más veloces del huerto: ¡puede estar listo para cosechar en menos de un mes!"
+          },
+          "secundaria": {
+            "botanical_summary": "Hortaliza de raíz pivotante engrosada (familia Brassicaceae), ideal para contenedores de 10 cm de profundidad por su ciclo corto (25–30 días).",
+            "watering_protocol": "Aplicar 35 mL por evento manteniendo humedad de sustrato entre 55 % y 75 %; evitar ciclos bruscos de sequía que agrietan el hipocótilo.",
+            "care_notes": "Prefiere temperaturas frescas (15–24 °C). El exceso de calor (>26 °C) induce floración prematura y sabor picante intenso.",
+            "deficit_signs": "Hojas decaídas, textura fibrosa y raíces pequeñas o agrietadas por estrés hídrico.",
+            "excess_signs": "Pudrición blanda en el cuello de la raíz y amarillamiento basal por anoxia radicular."
+          }
+        },
+        "en": {
+          "common_name": "Radish",
+          "primaria": {
+            "summary": "A bright red, crunchy round root that grows very fast under the soil.",
+            "care_tip": "Keep its soil moist like a wrung-out sponge, without puddles.",
+            "did_you_know": "Did you know? Radishes are among the fastest garden crops: they can be ready to harvest in under a month!"
+          },
+          "secundaria": {
+            "botanical_summary": "Fast-maturing Brassicaceae root vegetable well suited for 10 cm pots due to its 25–30 day cycle.",
+            "watering_protocol": "Deliver 35 mL per irrigation event keeping substrate moisture between 55% and 75% to prevent root cracking.",
+            "care_notes": "Thrives in cool air (15–24 °C). Prolonged heat above 26 °C triggers bolting and woody roots.",
+            "deficit_signs": "Wilting leaves, pithy texture, and split roots.",
+            "excess_signs": "Root collar rot and basal yellowing from poor aeration."
+          }
+        }
+      }
+    },
+    {
+      "id": "lechuga_crespa_baby",
+      "scientific_name": "Lactuca sativa",
+      "image": "assets/plants/lechuga_crespa_baby.webp",
+      "ideal_ranges": {
+        "soil_moisture_min_pct": 60.0,
+        "soil_moisture_max_pct": 80.0,
+        "air_temp_min_c": 14.0,
+        "air_temp_max_c": 22.0,
+        "soil_temp_min_c": 13.0,
+        "soil_temp_max_c": 20.0,
+        "air_humidity_min_pct": 55.0,
+        "air_humidity_max_pct": 80.0,
+        "recommended_water_ml": 40.0,
+        "recommended_z_mm": 145.0,
+        "harvest_days": 35
+      },
+      "translations": {
+        "es": {
+          "common_name": "Lechuga crespa baby",
+          "primaria": {
+            "summary": "Forma una roseta de hojas verdes, suaves y onduladas que usamos frescas en ensaladas.",
+            "care_tip": "Riégala con cuidado en la base para no mojar demasiado el centro de sus hojas.",
+            "did_you_know": "¿Sabías qué? Las hojas de lechuga están formadas por más de un 90 % de agua, por eso necesitan riegos frecuentes y suaves."
+          },
+          "secundaria": {
+            "botanical_summary": "Asteraceae de hojas rizadas en estadio baby-leaf, con sistema radicular superficial compatible con macetas de 10 cm.",
+            "watering_protocol": "Dosificar 40 mL manteniendo el sustrato entre 60 % y 80 %. Riegos cortos y constantes previenen el quemado de bordes (tipburn).",
+            "care_notes": "Rango térmico óptimo de 14–22 °C. Activar ventilación si la humedad relativa supera 80 % para prevenir mildiu.",
+            "deficit_signs": "Pérdida de turgencia foliar, bordes secos y sabor amargo.",
+            "excess_signs": "Podredumbre gris en la base y hojas translúcidas por saturación prolongada."
+          }
+        },
+        "en": {
+          "common_name": "Baby Curly Lettuce",
+          "primaria": {
+            "summary": "Grows a rosette of soft, wavy green leaves used fresh in salads.",
+            "care_tip": "Water gently near the soil so the center of the leaves stays dry.",
+            "did_you_know": "Did you know? Lettuce leaves are more than 90% water, which is why they love gentle, regular watering."
+          },
+          "secundaria": {
+            "botanical_summary": "Curly-leaf Asteraceae grown at baby-leaf stage with shallow roots suited for 10 cm containers.",
+            "watering_protocol": "Dose 40 mL per event keeping substrate moisture at 60–80% to avoid tipburn.",
+            "care_notes": "Optimal air temperature is 14–22 °C; ensure airflow when relative humidity exceeds 80%.",
+            "deficit_signs": "Leaf wilting, crispy margins, and bitterness.",
+            "excess_signs": "Basal collar rot and waterlogged translucent leaves."
+          }
+        }
+      }
+    },
+    {
+      "id": "albahaca",
+      "scientific_name": "Ocimum basilicum",
+      "image": "assets/plants/albahaca.webp",
+      "ideal_ranges": {
+        "soil_moisture_min_pct": 50.0,
+        "soil_moisture_max_pct": 70.0,
+        "air_temp_min_c": 18.0,
+        "air_temp_max_c": 28.0,
+        "soil_temp_min_c": 17.0,
+        "soil_temp_max_c": 26.0,
+        "air_humidity_min_pct": 45.0,
+        "air_humidity_max_pct": 70.0,
+        "recommended_water_ml": 45.0,
+        "recommended_z_mm": 130.0,
+        "harvest_days": 45
+      },
+      "translations": {
+        "es": {
+          "common_name": "Albahaca",
+          "primaria": {
+            "summary": "Planta aromática de hojas verdes brillantes con un olor delicioso usado en pastas y pizzas.",
+            "care_tip": "Le gusta el clima tibio y beber agua cuando la superficie de la tierra empieza a secarse.",
+            "did_you_know": "¿Sabías qué? Si cortas las puntitas superiores de la albahaca, ¡crece más frondosa y con el doble de hojas!"
+          },
+          "secundaria": {
+            "botanical_summary": "Lamiaceae herbácea aromática rica en aceites esenciales (linalol y eugenol), adaptable a macetas de 10 cm mediante poda apical.",
+            "watering_protocol": "Suministrar 45 mL cuando la humedad capacitiva descienda hacia 50 %. Mantener entre 50 % y 70 % con buen drenaje.",
+            "care_notes": "Sensible al frío (<12 °C). Rango ideal de 18–28 °C; despuntar inflorescencias para prolongar la fase vegetativa.",
+            "deficit_signs": "Marchitez rápida de brotes tiernos y caída de hojas inferiores.",
+            "excess_signs": "Ennegrecimiento de tallo (Fusarium/Pythium) y clorosis general."
+          }
+        },
+        "en": {
+          "common_name": "Basil",
+          "primaria": {
+            "summary": "An aromatic herb with shiny green leaves and a sweet scent used in pasta and pizza.",
+            "care_tip": "It loves warm air and watering when the top of the soil begins to dry.",
+            "did_you_know": "Did you know? Pinching the top tips of basil makes it grow bushier with twice as many leaves!"
+          },
+          "secundaria": {
+            "botanical_summary": "Aromatic Lamiaceae rich in essential oils, well suited to 10 cm pots with apical pinching.",
+            "watering_protocol": "Apply 45 mL as substrate moisture approaches 50%, maintaining a 50–70% target window.",
+            "care_notes": "Cold-sensitive below 12 °C; thrives at 18–28 °C. Remove flower buds to sustain leaf production.",
+            "deficit_signs": "Rapid drooping of young shoots and lower leaf drop.",
+            "excess_signs": "Stem darkening and chlorosis from saturated substrate."
+          }
+        }
+      }
+    },
+    {
+      "id": "menta",
+      "scientific_name": "Mentha spicata",
+      "image": "assets/plants/menta.webp",
+      "ideal_ranges": {
+        "soil_moisture_min_pct": 60.0,
+        "soil_moisture_max_pct": 80.0,
+        "air_temp_min_c": 15.0,
+        "air_temp_max_c": 26.0,
+        "soil_temp_min_c": 14.0,
+        "soil_temp_max_c": 24.0,
+        "air_humidity_min_pct": 50.0,
+        "air_humidity_max_pct": 78.0,
+        "recommended_water_ml": 50.0,
+        "recommended_z_mm": 135.0,
+        "harvest_days": 40
+      },
+      "translations": {
+        "es": {
+          "common_name": "Menta",
+          "primaria": {
+            "summary": "Planta muy refrescante de tallos cuadrados y hojas arrugadas con aroma mentolado.",
+            "care_tip": "Necesita tierra fresca y húmeda casi todo el tiempo, pero con agua que pueda escurrir.",
+            "did_you_know": "¿Sabías qué? Todas las plantas de la familia de la menta tienen tallos de forma cuadrada si los tocas suavemente con tus dedos."
+          },
+          "secundaria": {
+            "botanical_summary": "Lamiaceae perenne estolonífera de rápido crecimiento; el cultivo en maceta de 10 cm contiene su expansión radicular.",
+            "watering_protocol": "Dosificar 50 mL por ciclo conservando humedad de sustrato entre 60 % y 80 %. Tolera humedad alta si hay ventilación.",
+            "care_notes": "Rango térmico ideal 15–26 °C. Realizar podas periódicas para renovar tallos jóvenes y evitar lignificación.",
+            "deficit_signs": "Hojas opacas, enrollamiento marginal y pérdida de aroma.",
+            "excess_signs": "Manchas foliares oscuras por hongos y raíces pardas sin oxígeno."
+          }
+        },
+        "en": {
+          "common_name": "Spearmint",
+          "primaria": {
+            "summary": "A refreshing plant with square stems and textured leaves full of minty scent.",
+            "care_tip": "Keep its soil cool and moist, while letting extra water drain away.",
+            "did_you_know": "Did you know? Plants in the mint family have square stems if you gently feel them with your fingers."
+          },
+          "secundaria": {
+            "botanical_summary": "Vigorous perennial Lamiaceae; 10 cm pot confinement keeps its stolons manageable.",
+            "watering_protocol": "Deliver 50 mL per event to maintain 60–80% substrate moisture with active drainage.",
+            "care_notes": "Optimal temperature 15–26 °C. Regular trimming stimulates tender new shoots.",
+            "deficit_signs": "Dull leaves, curled edges, and reduced vigor.",
+            "excess_signs": "Fungal leaf spots and dark anoxic roots."
+          }
+        }
+      }
+    },
+    {
+      "id": "culantro",
+      "scientific_name": "Coriandrum sativum",
+      "image": "assets/plants/culantro.webp",
+      "ideal_ranges": {
+        "soil_moisture_min_pct": 50.0,
+        "soil_moisture_max_pct": 70.0,
+        "air_temp_min_c": 15.0,
+        "air_temp_max_c": 24.0,
+        "soil_temp_min_c": 14.0,
+        "soil_temp_max_c": 22.0,
+        "air_humidity_min_pct": 45.0,
+        "air_humidity_max_pct": 70.0,
+        "recommended_water_ml": 35.0,
+        "recommended_z_mm": 140.0,
+        "harvest_days": 40
+      },
+      "translations": {
+        "es": {
+          "common_name": "Culantro",
+          "primaria": {
+            "summary": "Hierba culinaria muy usada en la comida peruana, con hojas recortadas en forma de abanico.",
+            "care_tip": "No le gusta ni la sequía ni el agua estancada; riega poquito pero constante.",
+            "did_you_know": "¿Sabías qué? ¡Del culantro se aprovecha todo: sus hojas frescas, sus tallos y hasta sus semillas secas llamadas coriandro!"
+          },
+          "secundaria": {
+            "botanical_summary": "Apiaceae anual de raíz pivotante fina y follaje aromático; requiere estabilidad térmica e hídrica en maceta de 10 cm.",
+            "watering_protocol": "Aplicar 35 mL manteniendo humedad entre 50 % y 70 %. Evitar estrés hídrico que acelera el espigado (bolting).",
+            "care_notes": "Óptimo entre 15–24 °C. Temperaturas de sustrato >24 °C disparan floración prematura.",
+            "deficit_signs": "Tallos delgados, floración temprana y amarillamiento basal.",
+            "excess_signs": "Damping-off en cuello del tallo y pudrición radicular."
+          }
+        },
+        "en": {
+          "common_name": "Cilantro",
+          "primaria": {
+            "summary": "A popular kitchen herb with delicate fan-shaped leaves and a fresh aroma.",
+            "care_tip": "It dislikes both dry soil and standing water; water lightly and steadily.",
+            "did_you_know": "Did you know? You can use the whole cilantro plant: fresh leaves, stems, and even its dried seeds called coriander!"
+          },
+          "secundaria": {
+            "botanical_summary": "Annual Apiaceae herb requiring steady moisture and cool root temperatures in 10 cm pots.",
+            "watering_protocol": "Dose 35 mL keeping moisture at 50–70%; drought stress triggers premature bolting.",
+            "care_notes": "Best at 15–24 °C air temperature; soil temperature above 24 °C accelerates flowering.",
+            "deficit_signs": "Spindly stems, early bolting, and lower leaf yellowing.",
+            "excess_signs": "Collar damping-off and root rot."
+          }
+        }
+      }
+    },
+    {
+      "id": "perejil",
+      "scientific_name": "Petroselinum crispum",
+      "image": "assets/plants/perejil.webp",
+      "ideal_ranges": {
+        "soil_moisture_min_pct": 55.0,
+        "soil_moisture_max_pct": 72.0,
+        "air_temp_min_c": 14.0,
+        "air_temp_max_c": 25.0,
+        "soil_temp_min_c": 13.0,
+        "soil_temp_max_c": 23.0,
+        "air_humidity_min_pct": 50.0,
+        "air_humidity_max_pct": 75.0,
+        "recommended_water_ml": 40.0,
+        "recommended_z_mm": 140.0,
+        "harvest_days": 55
+      },
+      "translations": {
+        "es": {
+          "common_name": "Perejil",
+          "primaria": {
+            "summary": "Hierba verde muy resistente con muchas vitaminas, ideal para acompañar sopas y guisos.",
+            "care_tip": "Tarda un poco más en crecer al inicio, así que ten paciencia y mantén su tierra húmeda.",
+            "did_you_know": "¿Sabías qué? El perejil contiene mucha vitamina C y hierro, ¡más que muchas frutas cítricas por cada gramo!"
+          },
+          "secundaria": {
+            "botanical_summary": "Apiaceae bienal cultivada como anual en maceta de 10 cm; germinación lenta (14–21 días) y alta rusticidad post-emergencia.",
+            "watering_protocol": "Aplicar 40 mL manteniendo el sustrato entre 55 % y 72 %. Tolera breves descensos de humedad mejor que el culantro.",
+            "care_notes": "Rango térmico ideal 14–25 °C. Cosechar tallos exteriores dejando el corazón central intacto para rebrote continuo.",
+            "deficit_signs": "Peciolos doblados y hojas de color verde opaco.",
+            "excess_signs": "Clorosis férrica inducida y pudrición de corona."
+          }
+        },
+        "en": {
+          "common_name": "Parsley",
+          "primaria": {
+            "summary": "A sturdy green herb packed with vitamins for soups and stews.",
+            "care_tip": "It grows slowly at first, so be patient and keep its soil evenly moist.",
+            "did_you_know": "Did you know? Parsley is rich in vitamin C and iron—gram for gram, even more than many citrus fruits!"
+          },
+          "secundaria": {
+            "botanical_summary": "Biennial Apiaceae grown as an annual in 10 cm pots; slow germination followed by resilient foliage.",
+            "watering_protocol": "Apply 40 mL keeping substrate moisture between 55% and 72%.",
+            "care_notes": "Thrives at 14–25 °C. Harvest outer stems first to preserve the central growing crown.",
+            "deficit_signs": "Drooping petioles and dull green foliage.",
+            "excess_signs": "Crown rot and yellowing from waterlogged soil."
+          }
+        }
+      }
+    },
+    {
+      "id": "espinaca_baby",
+      "scientific_name": "Spinacia oleracea",
+      "image": "assets/plants/espinaca_baby.webp",
+      "ideal_ranges": {
+        "soil_moisture_min_pct": 58.0,
+        "soil_moisture_max_pct": 78.0,
+        "air_temp_min_c": 12.0,
+        "air_temp_max_c": 21.0,
+        "soil_temp_min_c": 11.0,
+        "soil_temp_max_c": 19.0,
+        "air_humidity_min_pct": 50.0,
+        "air_humidity_max_pct": 78.0,
+        "recommended_water_ml": 35.0,
+        "recommended_z_mm": 145.0,
+        "harvest_days": 32
+      },
+      "translations": {
+        "es": {
+          "common_name": "Espinaca baby",
+          "primaria": {
+            "summary": "Hojas verdes oscuras, tiernas y muy nutritivas que dan mucha energía.",
+            "care_tip": "Prefiere lugares fresquitos; si hace calor, el ventilador la ayudará a estar cómoda.",
+            "did_you_know": "¿Sabías qué? La espinaca baby se cosecha joven porque sus hojas son más dulces y suaves que las de la espinaca grande."
+          },
+          "secundaria": {
+            "botanical_summary": "Amaranthaceae de hoja tierna (baby-leaf) adaptada a climas frescos y contenedores de 10 cm.",
+            "watering_protocol": "Suministrar 35 mL por evento manteniendo humedad entre 58 % y 78 % con sustrato suelto y bien aireado.",
+            "care_notes": "Rango térmico estricto de 12–21 °C. Activar ventilación D9 si la temperatura supera 24 °C para evitar espigado.",
+            "deficit_signs": "Hojas pequeñas, gruesas y marchitez en horas cálidas.",
+            "excess_signs": "Amarillamiento uniforme y necrosis radicular por encharcamiento."
+          }
+        },
+        "en": {
+          "common_name": "Baby Spinach",
+          "primaria": {
+            "summary": "Dark green, tender, nutrient-rich leaves that help you stay strong.",
+            "care_tip": "It prefers cool air; if it gets warm, the fan helps keep it comfortable.",
+            "did_you_know": "Did you know? Baby spinach is harvested young because its leaves are sweeter and softer than mature spinach."
+          },
+          "secundaria": {
+            "botanical_summary": "Cool-season Amaranthaceae harvested at baby-leaf stage in 10 cm pots.",
+            "watering_protocol": "Deliver 35 mL per event keeping moisture at 58–78% in an airy substrate.",
+            "care_notes": "Cool optimal range (12–21 °C); trigger D9 fan cooling above 24 °C to delay bolting.",
+            "deficit_signs": "Stunted, leathery leaves and midday wilting.",
+            "excess_signs": "Uniform chlorosis and root necrosis from over-saturation."
+          }
+        }
+      }
+    },
+    {
+      "id": "frijol_lenteja",
+      "scientific_name": "Phaseolus vulgaris / Lens culinaris",
+      "image": "assets/plants/frijol_lenteja.webp",
+      "ideal_ranges": {
+        "soil_moisture_min_pct": 48.0,
+        "soil_moisture_max_pct": 68.0,
+        "air_temp_min_c": 16.0,
+        "air_temp_max_c": 27.0,
+        "soil_temp_min_c": 16.0,
+        "soil_temp_max_c": 25.0,
+        "air_humidity_min_pct": 45.0,
+        "air_humidity_max_pct": 70.0,
+        "recommended_water_ml": 45.0,
+        "recommended_z_mm": 125.0,
+        "harvest_days": 45
+      },
+      "translations": {
+        "es": {
+          "common_name": "Frijol / Lenteja",
+          "primaria": {
+            "summary": "Leguminosa clásica de experimento escolar que germina rápido y muestra sus primeras hojitas en pocos días.",
+            "care_tip": "Cuando la semilla está hinchándose, no pongas demasiada agua para que no se pudra.",
+            "did_you_know": "¿Sabías qué? Las leguminosas tienen ayudantes microscópicos en sus raíces que atrapan nitrógeno del aire para alimentar la tierra."
+          },
+          "secundaria": {
+            "botanical_summary": "Fabaceae modelo para estudios de germinación, elongación caulinar y simbiosis rizobiana en maceta de 10 cm.",
+            "watering_protocol": "Aplicar 45 mL manteniendo humedad moderada (48–68 %). Evitar exceso hídrico en fase de imbibición para prevenir anoxia seminal.",
+            "care_notes": "Rango térmico de 16–27 °C. Ideal para experimentos escolares de respuesta hídrica y comparación entre macetas.",
+            "deficit_signs": "Detención de germinación, hojas cotiledonares arrugadas.",
+            "excess_signs": "Pudrición blanda de semilla y moho blanco superficial."
+          }
+        },
+        "en": {
+          "common_name": "Bean / Lentil",
+          "primaria": {
+            "summary": "A classic classroom legume that sprouts quickly and shows its first leaves in just a few days.",
+            "care_tip": "While the seed is swelling, avoid overwatering so it does not rot.",
+            "did_you_know": "Did you know? Legumes host tiny helpers in their roots that capture nitrogen from the air to enrich the soil."
+          },
+          "secundaria": {
+            "botanical_summary": "Model Fabaceae species for germination, stem elongation, and root symbiosis experiments in 10 cm pots.",
+            "watering_protocol": "Dose 45 mL keeping moderate substrate moisture (48–68%) to prevent seed anoxia during imbibition.",
+            "care_notes": "Thrives at 16–27 °C; ideal for controlled irrigation and comparative growth trials.",
+            "deficit_signs": "Stalled germination and wrinkled cotyledons.",
+            "excess_signs": "Seed rot and surface mold."
+          }
+        }
+      }
+    }
+  ]
+}
