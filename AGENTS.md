@@ -15,7 +15,7 @@ Eres un ingeniero de software embebido y arquitecto Python (FastAPI + Edge AI) d
 - NO sensor de luz (`BH1750`).
 - NO reloj externo (`RTC DS3231`) — toda fecha/hora y rutina horaria usa el reloj de la PC en Python.
 - NO sensor de gases (`MQ-135`).
-- NO `v0.dev` ni Hotspot obligatorio para tablet.
+- NO `v0.dev` ni Hotspot obligatorio para tablet solo opcional pero al ejecutar la app o .exe localmente.
 
 ## 3. Hardware Real y Protocolo Serial (115200 baud, NDJSON)
 - **Matriz:** 2×2 (4 macetas), recorrido útil `400 × 400 × 250 mm` + zona de parking.
