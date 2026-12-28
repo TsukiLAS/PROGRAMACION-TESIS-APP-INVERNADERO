@@ -45,3 +45,19 @@ Eres un ingeniero de software embebido y arquitecto Python (FastAPI + Edge AI) d
 - Animaciones únicamente con CSS `transform` y `opacity` (60 FPS en GPU, 0 % bloqueo de CPU).
 - Login RBAC por PIN (Docente/Admin + Equipos Macetas 1–4) y soporte para vistas adaptadas a Primaria y Secundaria.
 - Antes de modificar código, indicar siempre qué archivos se verán afectados.
+
+## 7. Identidad Visual, Pedagógica y Flujo HMI (E.D.E.N. / EVA)
+- **Nombre y Asistente:** E.D.E.N. (Entorno Didáctico de Experimentación Natural) + **EVA** (Colibrí Cola de Espátula chibi animado por cuadros `.webp` + CSS `transform`).
+- **Tipografía Local (Offline):** `Fredoka` (títulos) y `Nunito` (cuerpo/datos) cargadas desde `frontend/assets/fonts/`. Idioma: 100 % Español con interruptor a Inglés (`ES/EN`).
+- **Paleta y Fondo Dinámico:** Verde Bosque Suave Pastel (`#F4F7F2`, `#FFFFFF`, `#2E7D32`, `#0288D1`, `#E65100`). Fondo de bosque animado con movimiento sutil y partículas CSS ligeras según reloj de PC: Mañana (`06:00–11:59`), Mediodía (`12:00–17:59`) y Noche (`18:00–05:59`), con opción en Admin para forzar horario en demostraciones.
+- **Ventana y Seguridad:** Inicia en pantalla completa. Botón **"STOP (Parada de Emergencia)"** siempre visible en la barra superior. Cierre de sesión por inactividad configurable (default: 15 min). Reconexión serial automática cada 3 s + selector manual de puerto `COM`.
+- **Login y Navegación RBAC:**
+  - Acceso inicial con Usuario y Contraseña (`admin` / `admin` inicial, editable en Configuración).
+  - Vista principal: 4 tarjetas de macetas mostrando solo la plantita (4 estados), presión/clima general y el **fueguito de racha** (1-2 gris, 3-6 naranja, 7-13 rojo, 14-20 morado, 21+ azul; editable por Admin).
+  - Al hacer clic en una maceta, solicita el **PIN de 4 dígitos** del equipo para expandir su vista (sensores, Encarta de su planta, riego, historial) y mueve automáticamente el cabezal al centro de esa maceta.
+  - **Modo Admin:** Acceso libre total a las 4 macetas, configuración de usuarios/PINs, selector de Modo Primaria/Secundaria, calibración de sensores capacitivos y `YF-S201`, purga de bomba en parking, "Regar todas las sedientas", registro de accesos/riegos, panel de `INA219` (V, mA, W, Wh + alerta de sobreamperaje/voltaje) y **Panel de Validación de Tesis** (etiquetas de perturbación, 20 ensayos con ingreso de $V_r$, 4 escenarios, contador 50 consultas, botón abrir CSVs y generador offline de **5 gráficos PNG con `matplotlib`**).
+- **Modos Pedagógicos (configurables en Admin):**
+  - **Primaria:** Encarta visual con letras grandes y *"¿Sabías qué?"*; pueden mover el cartesiano (si Admin lo habilita) pero solo regar su propia maceta con volumen/altura Z predefinidos por planta; botón de riego se bloquea y parpadea (`"0 % agua - Rellenar tanque"`) si `ZP4510` salta.
+  - **Secundaria:** Encarta técnica detallada, modo libre cartesiano (botones + coordenadas, límites por cuadrante configurables en Admin), el alumno define mL a regar (tope de seguridad configurable, default `150 mL`), programa sus propias rutinas horarias y ve gráficas comparativas de las 4 macetas.
+- **Interacción con EVA:** Flota en una esquina emitiendo alertas/saludos cortos por voz según hora del día. Al hacerle clic se abre su ventana de chat animada con preguntas rápidas, voz configurable (Piper `.onnx` + velocidad) y micrófono dual (clic para encender/apagar o mantener presionado).
+- **Respaldo:** Copia automática diaria de SQLite al cerrar la app.
