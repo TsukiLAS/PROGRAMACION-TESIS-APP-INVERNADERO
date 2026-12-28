@@ -14,12 +14,16 @@ import asyncio
 import base64
 import binascii
 import logging
+import os
+import subprocess
+import sys
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, WebSocket, WebSocketDisconnect, status
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from backend.ai.assistant import EdenAssistant
@@ -31,6 +35,7 @@ from backend.core.config import (
     AXIS_Z_MAX_MM,
     AXIS_Z_MIN_MM,
     EXPORTS_DIR,
+    FRONTEND_DIR,
     POT_IDS,
     SIMULATION_MODE,
     ensure_runtime_dirs,
@@ -53,6 +58,7 @@ from backend.db.database import (
     load_encarta_botanica,
 )
 from backend.db.exporters import ThesisCSVExporter
+from backend.profiler.charts import generate_thesis_charts
 from backend.profiler.profiler_worker import ProfilerWorker
 from backend.serial_comm.serial_worker import SerialWorker, list_serial_ports
 
@@ -302,6 +308,22 @@ def _command_record_to_dict(record: Any) -> Dict[str, Any]:
     }
 
 
+def open_folder_in_explorer(folder: Path) -> Dict[str, Any]:
+    """Abre una carpeta local en el explorador del sistema (Windows por defecto)."""
+    target = folder.resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    if sys.platform.startswith("win"):
+        os.startfile(str(target))  # type: ignore[attr-defined]
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", str(target)])
+    else:
+        try:
+            subprocess.Popen(["xdg-open", str(target)])
+        except FileNotFoundError:
+            logger.warning("xdg-open no disponible para abrir %s", target)
+    return {"ok": True, "path": str(target)}
+
+
 # ---------------------------------------------------------------------------
 # Fábrica de la aplicación FastAPI
 # ---------------------------------------------------------------------------
@@ -317,6 +339,7 @@ def create_app(
     start_serial: bool = True,
     start_scheduler: bool = True,
     encarta_path: Optional[Path] = None,
+    frontend_dir: Optional[Path] = None,
 ) -> FastAPI:
     """Construye la aplicación FastAPI con dependencias inyectables para pruebas."""
     if SIMULATION_MODE:
@@ -1312,6 +1335,37 @@ def create_app(
             "summary": database.get_ia_eval_summary(50),
         }
 
+    @fastapi_app.post("/api/thesis/charts/generate")
+    async def generate_charts_endpoint(
+        _admin: Dict[str, Any] = Depends(require_admin),
+        exp: ThesisCSVExporter = Depends(get_exporter),
+    ) -> Dict[str, Any]:
+        return await asyncio.to_thread(
+            generate_thesis_charts,
+            exports_dir=exp.exports_dir,
+        )
+
+    @fastapi_app.post("/api/thesis/open-exports")
+    def open_exports_endpoint(
+        _admin: Dict[str, Any] = Depends(require_admin),
+        exp: ThesisCSVExporter = Depends(get_exporter),
+    ) -> Dict[str, Any]:
+        return open_folder_in_explorer(exp.exports_dir)
+
+    @fastapi_app.get("/api/ai/voices")
+    def list_ai_voices(
+        _session: Dict[str, Any] = Depends(get_current_session),
+        eden_ai: EdenAssistant = Depends(get_assistant),
+    ) -> Dict[str, Any]:
+        voices: List[Dict[str, str]] = []
+        if eden_ai.tts_dir.is_dir():
+            for onnx_file in sorted(eden_ai.tts_dir.glob("*.onnx")):
+                voices.append({"id": onnx_file.stem, "filename": onnx_file.name})
+        return {
+            "voices": voices,
+            "model_tier": eden_ai.model_tier,
+        }
+
     # ------------------------------------------------------------------
     # WebSocket de Telemetría 1 Hz
     # ------------------------------------------------------------------
@@ -1339,6 +1393,17 @@ def create_app(
                 await asyncio.sleep(ws_interval_s)
         except WebSocketDisconnect:
             return
+
+    # ------------------------------------------------------------------
+    # Frontend HMI Local 100 % Offline (StaticFiles en /)
+    # ------------------------------------------------------------------
+    resolved_frontend = (frontend_dir or FRONTEND_DIR).resolve()
+    if resolved_frontend.is_dir():
+        fastapi_app.mount(
+            "/",
+            StaticFiles(directory=str(resolved_frontend), html=True),
+            name="frontend",
+        )
 
     return fastapi_app
 

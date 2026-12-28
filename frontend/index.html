@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E.D.E.N. / EVA — Invernadero Mecatrónico Educativo</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="tod-mediodia">
+  <!-- Fondo dinámico + partículas ligeras CSS (GPU transform/opacity) -->
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-image-layer"></div>
+    <div class="particles-layer">
+      <span class="particle"></span>
+      <span class="particle"></span>
+      <span class="particle"></span>
+      <span class="particle"></span>
+      <span class="particle"></span>
+      <span class="particle"></span>
+      <span class="particle"></span>
+      <span class="particle"></span>
+    </div>
+  </div>
+
+  <!-- Barra superior fija -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M12 22V12"></path>
+          <path d="M12 12C12 7 16 4 21 4C21 9 18 12 12 12Z"></path>
+          <path d="M12 14C12 10 8 7 3 7C3 12 6 14 12 14Z"></path>
+        </svg>
+      </div>
+      <div>
+        <span class="brand-title">E.D.E.N.</span>
+        <span class="brand-sub" data-i18n="brand_sub">Entorno Didáctico de Experimentación Natural</span>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div id="usb-status-pill" class="status-pill disconnected">
+        <span class="status-dot"></span>
+        <span id="usb-status-text">DISCONNECTED</span>
+      </div>
+
+      <button id="btn-lang-toggle" class="btn btn-icon" type="button" title="ES / EN">ES</button>
+      <button id="btn-mute-toggle" class="btn btn-icon" type="button" title="Mute">🔊</button>
+
+      <div id="session-controls" class="hidden" style="display:flex;align-items:center;gap:8px;">
+        <span id="session-user-badge" class="status-pill">admin</span>
+        <button id="btn-open-admin" class="btn btn-secondary hidden" type="button" data-i18n="btn_admin">Admin</button>
+        <button id="btn-logout" class="btn" type="button" data-i18n="btn_logout">Salir</button>
+      </div>
+
+      <button id="btn-emergency-stop" class="btn-stop" type="button">
+        <span>STOP</span>
+        <span data-i18n="stop_label">(Parada de Emergencia)</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- Vista 1: Login inicial -->
+    <section id="view-login" class="login-wrapper">
+      <div class="card login-card">
+        <h1>E.D.E.N. / EVA</h1>
+        <p style="color:var(--text-muted);margin-bottom:14px;" data-i18n="login_subtitle">
+          Invernadero Mecatrónico Educativo (100 % Offline)
+        </p>
+        <form id="login-form">
+          <div class="form-group">
+            <label for="login-username" data-i18n="label_username">Usuario</label>
+            <input id="login-username" class="input" type="text" value="admin" required autocomplete="username">
+          </div>
+          <div class="form-group">
+            <label for="login-password" data-i18n="label_password">Contraseña</label>
+            <input id="login-password" class="input" type="password" value="admin" required autocomplete="current-password">
+          </div>
+          <button class="btn btn-primary" type="submit" style="width:100%;margin-top:18px;padding:11px;" data-i18n="btn_login">
+            Ingresar al Invernadero
+          </button>
+          <p id="login-error" class="error-msg hidden"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- Vista 2: Tablero Principal (4 Macetas + Clima BME280) -->
+    <section id="view-dashboard" class="hidden">
+      <div class="climate-banner">
+        <div>
+          <h2 id="dashboard-mode-title" data-i18n="dashboard_title">Matriz de Cultivo 2×2</h2>
+          <span id="tank-alert-banner" class="pot-state-pill state-sedienta hidden">
+            0 % agua - Rellenar tanque (ZP4510)
+          </span>
+        </div>
+        <div class="climate-pills">
+          <div class="climate-pill">
+            <span>🌡️</span>
+            <span id="bme-temp">-- °C</span>
+          </div>
+          <div class="climate-pill">
+            <span>💧</span>
+            <span id="bme-hum">-- % HR</span>
+          </div>
+          <div class="climate-pill">
+            <span>🧭</span>
+            <span id="bme-press">-- hPa</span>
+          </div>
+          <div class="climate-pill">
+            <span>⚡</span>
+            <span id="ina-summary">-- W</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="pots-grid" class="pots-grid"></div>
+    </section>
+
+    <!-- Vista 3: Maceta Expandida (Primaria / Secundaria) -->
+    <section id="view-pot-detail" class="hidden">
+      <div class="view-header">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button id="btn-back-dashboard" class="btn" type="button" data-i18n="btn_back">← Volver</button>
+          <h2 id="detail-pot-title">Maceta 1</h2>
+          <span id="detail-streak-badge" class="streak-badge"></span>
+        </div>
+        <span id="detail-mode-pill" class="pot-badge">Modo Primaria</span>
+      </div>
+
+      <div class="detail-grid">
+        <!-- Columna izquierda: Sensores + Riego + Control Secundaria -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <h3 data-i18n="sensors_live">Telemetría Real de la Maceta</h3>
+            <div class="sensor-kpis">
+              <div class="kpi-box">
+                <div class="kpi-label" data-i18n="soil_moisture">Humedad Sustrato</div>
+                <div id="detail-hum-val" class="kpi-value">-- %</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label" data-i18n="soil_temp">Temp. Radicular (DS18B20)</div>
+                <div id="detail-temp-val" class="kpi-value">-- °C</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label" data-i18n="air_climate">Ambiente (BME280)</div>
+                <div id="detail-air-val" class="kpi-value">-- °C</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label" data-i18n="flow_sensor">Caudal YF-S201</div>
+                <div id="detail-flow-val" class="kpi-value">-- mL</div>
+              </div>
+            </div>
+
+            <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+              <div id="secundaria-water-input-wrap" class="hidden" style="width:150px;">
+                <label style="font-size:0.78rem;font-weight:700;" data-i18n="water_vol_label">Volumen (mL)</label>
+                <input id="detail-water-ml" class="input" type="number" min="5" max="150" step="5" value="40">
+              </div>
+              <button id="btn-detail-water" class="btn btn-primary" type="button" style="padding:11px 18px;">
+                💧 <span data-i18n="btn_water_now">Regar Maceta</span>
+              </button>
+              <span id="detail-water-feedback" style="font-size:0.85rem;font-weight:700;color:var(--text-muted);"></span>
+            </div>
+          </div>
+
+          <!-- Bloque Secundaria: Control Cartesiano Libre XYZ -->
+          <div id="secundaria-cartesian-card" class="card hidden">
+            <h3 data-i18n="cartesian_title">Control Cartesiano Libre (XYZ)</h3>
+            <p style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;" id="cartesian-pos-label">
+              Posición actual: X=0, Y=0, Z=0 mm
+            </p>
+            <div class="xyz-grid">
+              <div>
+                <label style="font-size:0.78rem;font-weight:700;">X (mm)</label>
+                <input id="move-x" class="input" type="number" min="0" max="400" value="100">
+              </div>
+              <div>
+                <label style="font-size:0.78rem;font-weight:700;">Y (mm)</label>
+                <input id="move-y" class="input" type="number" min="0" max="400" value="100">
+              </div>
+              <div>
+                <label style="font-size:0.78rem;font-weight:700;">Z (mm)</label>
+                <input id="move-z" class="input" type="number" min="0" max="250" value="150">
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+              <button id="btn-move-xyz" class="btn btn-secondary" type="button" data-i18n="btn_move_xyz">Mover Cabezal</button>
+              <button class="btn jog-btn" type="button" data-dx="-10" data-dy="0">X -10</button>
+              <button class="btn jog-btn" type="button" data-dx="10" data-dy="0">X +10</button>
+              <button class="btn jog-btn" type="button" data-dx="0" data-dy="-10">Y -10</button>
+              <button class="btn jog-btn" type="button" data-dx="0" data-dy="10">Y +10</button>
+            </div>
+          </div>
+
+          <!-- Bloque Secundaria: Rutinas Horarias Propias -->
+          <div id="secundaria-schedules-card" class="card hidden">
+            <h3 data-i18n="schedules_title">Rutinas Horarias de Riego</h3>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+              <input id="sched-time" class="input" type="time" value="08:00" style="width:130px;">
+              <input id="sched-vol" class="input" type="number" min="5" max="150" value="35" style="width:100px;">
+              <button id="btn-add-schedule" class="btn btn-primary" type="button" data-i18n="btn_add_schedule">Agregar</button>
+            </div>
+            <ul id="pot-schedules-list" style="margin-top:10px;list-style:none;display:flex;flex-direction:column;gap:6px;"></ul>
+          </div>
+        </div>
+
+        <!-- Columna derecha: Encarta + Historial / Comparativa -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <h3 id="encarta-title">Encarta Botánica</h3>
+            <p id="encarta-sci" style="font-style:italic;color:var(--text-muted);margin-bottom:10px;"></p>
+            <div id="encarta-body"></div>
+          </div>
+
+          <div class="card">
+            <h3 data-i18n="history_title">Historial Diario de Humedad</h3>
+            <canvas id="pot-history-canvas" class="chart-canvas" width="520" height="220"></canvas>
+          </div>
+
+          <div id="secundaria-compare-card" class="card hidden">
+            <h3 data-i18n="compare_title">Comparativa de las 4 Macetas</h3>
+            <canvas id="compare-pots-canvas" class="chart-canvas" width="520" height="220"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vista 4: Panel Admin y Validación de Tesis -->
+    <section id="view-admin" class="hidden">
+      <div class="view-header">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button id="btn-admin-back" class="btn" type="button" data-i18n="btn_back">← Volver</button>
+          <h2 data-i18n="admin_panel_title">Panel Docente / Administrador</h2>
+        </div>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn active" type="button" data-tab="tab-general" data-i18n="tab_general">General & Usuarios</button>
+        <button class="tab-btn" type="button" data-tab="tab-pots" data-i18n="tab_pots">Macetas & Calibración</button>
+        <button class="tab-btn" type="button" data-tab="tab-hardware" data-i18n="tab_hardware">Hardware & INA219</button>
+        <button class="tab-btn" type="button" data-tab="tab-logs" data-i18n="tab_logs">Logs</button>
+        <button class="tab-btn" type="button" data-tab="tab-thesis" data-i18n="tab_thesis">Validación de Tesis</button>
+      </div>
+
+      <!-- Tab 1: General & Usuarios -->
+      <div id="tab-general" class="tab-pane admin-grid">
+        <div class="card">
+          <h3>Modo Pedagógico y Sistema</h3>
+          <div class="form-group">
+            <label>Modo Pedagógico</label>
+            <select id="adm-ped-mode" class="select">
+              <option value="primaria">Primaria</option>
+              <option value="secundaria">Secundaria</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Horario de Fondo (Demo)</label>
+            <select id="adm-forced-tod" class="select">
+              <option value="auto">Automático (Reloj PC)</option>
+              <option value="manana">Mañana (06:00–11:59)</option>
+              <option value="mediodia">Mediodía (12:00–17:59)</option>
+              <option value="noche">Noche (18:00–05:59)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Tope Máximo Riego (mL)</label>
+            <input id="adm-max-water" class="input" type="number" min="10" max="500" value="150">
+          </div>
+          <div class="form-group">
+            <label>Cierre por Inactividad (min)</label>
+            <input id="adm-timeout" class="input" type="number" min="1" max="240" value="15">
+          </div>
+          <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;">
+            <label><input id="adm-prim-cart" type="checkbox"> Primaria: permitir cartesiano</label>
+            <label><input id="adm-sec-quad" type="checkbox" checked> Secundaria: limitar cuadrante</label>
+          </div>
+          <button id="btn-save-settings" class="btn btn-primary" type="button" style="margin-top:14px;">Guardar Configuración</button>
+        </div>
+
+        <div class="card">
+          <h3>Usuarios y PINs de Equipos</h3>
+          <div class="form-group">
+            <label>Nuevo usuario Admin</label>
+            <input id="adm-new-user" class="input" type="text" value="admin">
+          </div>
+          <div class="form-group">
+            <label>Nueva contraseña Admin</label>
+            <input id="adm-new-pass" class="input" type="password" placeholder="Mínimo 4 caracteres">
+          </div>
+          <button id="btn-update-admin-cred" class="btn btn-secondary" type="button" style="margin-top:10px;">Actualizar Admin</button>
+
+          <hr style="margin:16px 0;border:none;border-top:1px solid var(--border);">
+          <div style="display:flex;gap:8px;align-items:flex-end;">
+            <div style="flex:1;">
+              <label style="font-size:0.82rem;font-weight:700;">Maceta</label>
+              <select id="adm-pin-pot" class="select">
+                <option value="1">Maceta 1</option>
+                <option value="2">Maceta 2</option>
+                <option value="3">Maceta 3</option>
+                <option value="4">Maceta 4</option>
+              </select>
+            </div>
+            <div style="flex:1;">
+              <label style="font-size:0.82rem;font-weight:700;">PIN (4 dígitos)</label>
+              <input id="adm-pin-val" class="input" type="text" maxlength="4" placeholder="1111">
+            </div>
+            <button id="btn-update-pot-pin" class="btn btn-primary" type="button">Cambiar PIN</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Macetas, Calibración y Reiniciar Planta -->
+      <div id="tab-pots" class="tab-pane hidden">
+        <div class="admin-grid">
+          <div class="card">
+            <h3>Calibración y Racha de Maceta</h3>
+            <div class="form-group">
+              <label>Seleccionar Maceta</label>
+              <select id="adm-cal-pot" class="select">
+                <option value="1">Maceta 1</option>
+                <option value="2">Maceta 2</option>
+                <option value="3">Maceta 3</option>
+                <option value="4">Maceta 4</option>
+              </select>
+            </div>
+            <div class="xyz-grid">
+              <div><label style="font-size:0.78rem;">Seco Raw</label><input id="adm-cap-dry" class="input" type="number" value="850"></div>
+              <div><label style="font-size:0.78rem;">Agua Raw</label><input id="adm-cap-wet" class="input" type="number" value="320"></div>
+              <div><label style="font-size:0.78rem;">Pulsos/mL (YF-S201)</label><input id="adm-flow-ppm" class="input" type="number" step="0.1" value="4.5"></div>
+            </div>
+            <div class="form-group">
+              <label>Días de Racha (Fueguito)</label>
+              <input id="adm-streak-days" class="input" type="number" min="0" value="0">
+            </div>
+            <button id="btn-save-pot-cal" class="btn btn-primary" type="button" style="margin-top:12px;">Guardar Calibración</button>
+          </div>
+
+          <div class="card">
+            <h3>Reiniciar Planta (Nuevo Ciclo)</h3>
+            <p style="font-size:0.85rem;color:var(--text-muted);margin-top:6px;">
+              Archiva el ciclo actual en SQLite, reinicia la racha a 0 y asigna una nueva especie.
+            </p>
+            <div class="form-group">
+              <label>Nueva Especie</label>
+              <select id="adm-reset-species" class="select">
+                <option value="rabanito">Rabanito</option>
+                <option value="lechuga_crespa_baby">Lechuga crespa baby</option>
+                <option value="albahaca">Albahaca</option>
+                <option value="menta">Menta</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Notas del ciclo</label>
+              <input id="adm-reset-notes" class="input" type="text" placeholder="Ej. Cosecha completada">
+            </div>
+            <button id="btn-reset-plant" class="btn btn-accent" type="button" style="margin-top:14px;">Reiniciar Planta</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Hardware, Puerto COM e INA219 -->
+      <div id="tab-hardware" class="tab-pane hidden admin-grid">
+        <div class="card">
+          <h3>Puerto Serial y Actuadores</h3>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <select id="adm-com-select" class="select">
+              <option value="">Automático (115200 baud)</option>
+            </select>
+            <button id="btn-refresh-ports" class="btn" type="button">↻</button>
+            <button id="btn-set-port" class="btn btn-secondary" type="button">Aplicar</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">
+            <button id="btn-hw-home" class="btn" type="button">Home XYZ</button>
+            <button id="btn-hw-park" class="btn" type="button">Ir a Parking</button>
+            <button id="btn-hw-purge" class="btn btn-secondary" type="button">Purgar Bomba (3s)</button>
+            <button id="btn-hw-fan-on" class="btn" type="button">Ventilador ON</button>
+            <button id="btn-hw-fan-off" class="btn" type="button">Ventilador OFF</button>
+            <button id="btn-hw-water-thirsty" class="btn btn-primary" type="button">Regar todas las sedientas</button>
+          </div>
+          <p id="hw-feedback" style="margin-top:10px;font-size:0.85rem;font-weight:700;color:var(--primary);"></p>
+        </div>
+
+        <div class="card">
+          <h3>Monitor Eléctrico INA219 (12 VDC)</h3>
+          <div class="sensor-kpis">
+            <div class="kpi-box"><div class="kpi-label">Voltaje</div><div id="ina-v" class="kpi-value">-- V</div></div>
+            <div class="kpi-box"><div class="kpi-label">Corriente</div><div id="ina-ma" class="kpi-value">-- mA</div></div>
+            <div class="kpi-box"><div class="kpi-label">Potencia</div><div id="ina-w" class="kpi-value">-- W</div></div>
+            <div class="kpi-box"><div class="kpi-label">Energía</div><div id="ina-wh" class="kpi-value">0.000 Wh</div></div>
+          </div>
+          <p id="ina-alert-text" class="error-msg hidden"></p>
+        </div>
+      </div>
+
+      <!-- Tab 4: Logs de Acceso y Riego -->
+      <div id="tab-logs" class="tab-pane hidden admin-grid">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3>Logs de Acceso</h3>
+            <button id="btn-reload-logs" class="btn" type="button">Actualizar</button>
+          </div>
+          <div style="max-height:260px;overflow:auto;">
+            <table class="data-table">
+              <thead><tr><th>Hora</th><th>Usuario</th><th>Acción</th><th>Estado</th></tr></thead>
+              <tbody id="tbody-access-logs"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Logs de Riego</h3>
+          <div style="max-height:260px;overflow:auto;margin-top:8px;">
+            <table class="data-table">
+              <thead><tr><th>Hora</th><th>Maceta</th><th>Vol (mL)</th><th>Origen</th><th>Estado</th></tr></thead>
+              <tbody id="tbody-watering-logs"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 5: Validación de Tesis -->
+      <div id="tab-thesis" class="tab-pane hidden">
+        <div class="admin-grid">
+          <div class="card">
+            <h3>Etiqueta de Perturbación (telemetria.csv)</h3>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <input id="thesis-pert-label" class="input" type="text" value="normal" placeholder="normal / calor / sombra">
+              <button id="btn-set-perturbation" class="btn btn-primary" type="button">Etiquetar</button>
+            </div>
+            <hr style="margin:14px 0;border:none;border-top:1px solid var(--border);">
+            <h3>Perfilador 4 Escenarios</h3>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+              <select id="thesis-prof-scenario" class="select" style="flex:1;">
+                <option value="1_reposo">1_reposo</option>
+                <option value="2_movimiento_sin_ia">2_movimiento_sin_ia</option>
+                <option value="3_solo_ia">3_solo_ia</option>
+                <option value="4_simultaneo">4_simultaneo</option>
+              </select>
+              <button id="btn-prof-start" class="btn btn-secondary" type="button">Iniciar</button>
+              <button id="btn-prof-stop" class="btn btn-danger" type="button">Detener</button>
+            </div>
+            <p id="thesis-prof-status" style="margin-top:8px;font-size:0.85rem;font-weight:700;">Inactivo | 00:00</p>
+          </div>
+
+          <div class="card">
+            <h3>Ensayos de Dosificación (Meta: 20)</h3>
+            <div class="xyz-grid">
+              <div><label style="font-size:0.75rem;">Ensayo #</label><input id="dos-id" class="input" type="number" min="1" value="1"></div>
+              <div><label style="font-size:0.75rem;">Maceta</label><input id="dos-pot" class="input" type="number" min="1" max="4" value="1"></div>
+              <div><label style="font-size:0.75rem;">Obj (mL)</label><input id="dos-obj" class="input" type="number" step="0.1" value="50"></div>
+              <div><label style="font-size:0.75rem;">Sensor Vp</label><input id="dos-vp" class="input" type="number" step="0.1" value="50.2"></div>
+              <div><label style="font-size:0.75rem;">Pulsos</label><input id="dos-pulses" class="input" type="number" min="0" value="226"></div>
+              <div><label style="font-size:0.75rem;">Probeta Vr</label><input id="dos-vr" class="input" type="number" step="0.1" value="50.0"></div>
+            </div>
+            <button id="btn-add-dosificacion" class="btn btn-primary" type="button" style="margin-top:10px;">Registrar Ensayo</button>
+            <p id="dos-summary" style="margin-top:8px;font-size:0.84rem;font-weight:700;">0 / 20 ensayos</p>
+          </div>
+
+          <div class="card">
+            <h3>Evaluación IA & Evidencias CSV / PNG</h3>
+            <p id="thesis-ia-counter" style="font-size:1.1rem;font-weight:800;color:var(--primary);margin:8px 0;">
+              0 / 50 consultas IA
+            </p>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+              <button id="btn-open-exports" class="btn" type="button">📂 Abrir carpeta de CSVs</button>
+              <button id="btn-generate-charts" class="btn btn-primary" type="button">📊 Generar 5 Gráficos de Tesis</button>
+            </div>
+            <p id="thesis-charts-feedback" style="margin-top:10px;font-size:0.84rem;font-weight:700;"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Asistente Flotante EVA -->
+  <div id="eva-widget" class="eva-widget hidden">
+    <div id="eva-chat-panel" class="eva-chat-panel hidden">
+      <div class="eva-chat-header">
+        <div>
+          <strong>EVA</strong>
+          <small style="display:block;font-size:0.74rem;opacity:0.9;" data-i18n="eva_subtitle">Asistente Colibrí Offline</small>
+        </div>
+        <button id="btn-eva-close" class="btn btn-icon" type="button">✕</button>
+      </div>
+      <div id="eva-chat-messages" class="eva-chat-messages">
+        <div class="msg-eva" data-i18n="eva_welcome">¡Hola! Soy EVA. Pregúntame cómo están tus plantas.</div>
+      </div>
+      <div class="eva-quick-questions">
+        <button class="eva-quick-btn" type="button" data-q="¿Cómo están mis 4 macetas ahora?" data-i18n="q_status">¿Cómo están mis macetas?</button>
+        <button class="eva-quick-btn" type="button" data-q="¿Cuál maceta necesita riego?" data-i18n="q_water">¿Cuál necesita riego?</button>
+        <button class="eva-quick-btn" type="button" data-q="¿Cuál es la temperatura y humedad del invernadero?" data-i18n="q_climate">¿Clima actual?</button>
+      </div>
+      <div class="eva-controls-bar">
+        <div class="eva-voice-row">
+          <select id="eva-voice-select" class="select" style="padding:4px 8px;font-size:0.78rem;">
+            <option value="default">Piper ES (Local)</option>
+          </select>
+          <label style="white-space:nowrap;">Vel: <span id="eva-rate-val">1.0</span>x</label>
+          <input id="eva-rate-range" type="range" min="0.7" max="1.5" step="0.1" value="1.0" style="width:80px;">
+        </div>
+        <form id="eva-chat-form" class="eva-input-row">
+          <button id="btn-eva-mic" class="btn btn-icon" type="button" title="Clic o mantener presionado">🎤</button>
+          <input id="eva-chat-input" class="input" type="text" placeholder="Escribe a EVA..." data-i18n-placeholder="eva_placeholder">
+          <button class="btn btn-primary" type="submit" data-i18n="btn_send">Enviar</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="eva-bubble" class="eva-bubble">¡Hola! Soy EVA 🌿</div>
+    <button id="btn-eva-toggle" class="eva-launcher" type="button" aria-label="EVA">
+      <div class="eva-sprite">
+        <img id="eva-img-up" class="eva-frame eva-frame-up" src="/assets/eva/eva_alas_arriba.webp" alt="EVA">
+        <img id="eva-img-down" class="eva-frame eva-frame-down" src="/assets/eva/eva_alas_abajo.webp" alt="">
+      </div>
+    </button>
+  </div>
+
+  <!-- Modal PIN de 4 dígitos para acceso por equipo -->
+  <div id="pin-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 id="pin-modal-title">Ingresar PIN de Maceta</h3>
+      <p style="font-size:0.88rem;color:var(--text-muted);margin-top:4px;" data-i18n="pin_prompt">
+        Ingresa el PIN de 4 dígitos de tu equipo
+      </p>
+      <input id="pin-modal-input" class="input pin-input" type="password" maxlength="4" inputmode="numeric" placeholder="••••">
+      <p id="pin-modal-error" class="error-msg hidden"></p>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:12px;">
+        <button id="btn-pin-cancel" class="btn" type="button" data-i18n="btn_cancel">Cancelar</button>
+        <button id="btn-pin-submit" class="btn btn-primary" type="button" data-i18n="btn_enter">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

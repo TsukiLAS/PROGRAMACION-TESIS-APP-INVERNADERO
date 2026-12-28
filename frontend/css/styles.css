@@ -1,0 +1,904 @@
+/* ==========================================================================
+   E.D.E.N. / EVA — Hoja de estilos HMI 100 % Offline (Zero CDN)
+   Paleta: Verde Bosque Suave Pastel (#F4F7F2, #FFFFFF, #2E7D32, #0288D1, #E65100)
+   Animaciones exclusivas con CSS transform y opacity (60 FPS GPU, 0 % bloqueo CPU)
+   ========================================================================== */
+
+@font-face {
+  font-family: "Fredoka";
+  src: local("Fredoka"),
+       url("/assets/fonts/Fredoka-SemiBold.woff2") format("woff2"),
+       url("/assets/fonts/Fredoka-Regular.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Nunito";
+  src: local("Nunito"),
+       url("/assets/fonts/Nunito-Regular.woff2") format("woff2"),
+       url("/assets/fonts/Nunito-Regular.ttf") format("truetype");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+:root {
+  --bg-base: #F4F7F2;
+  --surface: #FFFFFF;
+  --surface-soft: rgba(255, 255, 255, 0.92);
+  --primary: #2E7D32;
+  --primary-soft: #E8F5E9;
+  --secondary: #0288D1;
+  --secondary-soft: #E1F5FE;
+  --accent: #E65100;
+  --accent-soft: #FFF3E0;
+  --danger: #C62828;
+  --danger-bright: #E53935;
+  --text-main: #1E293B;
+  --text-muted: #546E7A;
+  --border: #D5E2D2;
+  --shadow-sm: 0 4px 12px rgba(30, 41, 59, 0.08);
+  --shadow-md: 0 10px 28px rgba(30, 41, 59, 0.14);
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --font-title: "Fredoka", "Segoe UI Rounded", "Trebuchet MS", sans-serif;
+  --font-body: "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  font-family: var(--font-body);
+  color: var(--text-main);
+  background-color: var(--bg-base);
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, .font-title {
+  font-family: var(--font-title);
+  letter-spacing: 0.01em;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Fondo Dinámico por Horario + Partículas CSS (solo transform / opacity)
+   ========================================================================== */
+.bg-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-image-layer {
+  position: absolute;
+  inset: -4%;
+  background-size: cover;
+  background-position: center;
+  will-change: transform, opacity;
+  animation: forest-drift 28s ease-in-out infinite alternate;
+  transition: opacity 0.6s ease;
+}
+
+body.tod-manana .bg-image-layer {
+  background-image:
+    linear-gradient(160deg, rgba(244, 247, 242, 0.68), rgba(225, 245, 254, 0.52)),
+    url("/assets/backgrounds/bg_bosque_manana.webp");
+}
+
+body.tod-mediodia .bg-image-layer {
+  background-image:
+    linear-gradient(160deg, rgba(244, 247, 242, 0.62), rgba(232, 245, 233, 0.55)),
+    url("/assets/backgrounds/bg_bosque_mediodia.webp");
+}
+
+body.tod-noche .bg-image-layer {
+  background-image:
+    linear-gradient(160deg, rgba(15, 23, 42, 0.72), rgba(30, 58, 46, 0.66)),
+    url("/assets/backgrounds/bg_bosque_noche.webp");
+}
+
+body.tod-noche .climate-banner,
+body.tod-noche .view-header h2,
+body.tod-noche .section-title-light {
+  color: #F8FAFC;
+}
+
+@keyframes forest-drift {
+  0% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.07) translate3d(-1.5%, -1%, 0);
+  }
+}
+
+.particles-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.particle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  will-change: transform, opacity;
+  animation: particle-float 12s linear infinite;
+}
+
+body.tod-noche .particle {
+  background: rgba(253, 224, 71, 0.68);
+}
+
+.particle:nth-child(1) { left: 8%; top: 82%; animation-duration: 11s; animation-delay: 0s; }
+.particle:nth-child(2) { left: 22%; top: 88%; animation-duration: 14s; animation-delay: 2s; width: 7px; height: 7px; }
+.particle:nth-child(3) { left: 38%; top: 78%; animation-duration: 13s; animation-delay: 4s; }
+.particle:nth-child(4) { left: 54%; top: 90%; animation-duration: 15s; animation-delay: 1s; width: 8px; height: 8px; }
+.particle:nth-child(5) { left: 70%; top: 85%; animation-duration: 12s; animation-delay: 3s; }
+.particle:nth-child(6) { left: 86%; top: 80%; animation-duration: 16s; animation-delay: 5s; width: 6px; height: 6px; }
+.particle:nth-child(7) { left: 15%; top: 68%; animation-duration: 17s; animation-delay: 6s; width: 9px; height: 9px; }
+.particle:nth-child(8) { left: 63%; top: 72%; animation-duration: 13s; animation-delay: 2.5s; }
+
+@keyframes particle-float {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.8);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.75;
+  }
+  80% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(20px, -420px, 0) scale(1.25);
+    opacity: 0;
+  }
+}
+
+/* ==========================================================================
+   Barra Superior Fija
+   ========================================================================== */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 68px;
+  z-index: 40;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 2px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  gap: 12px;
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+}
+
+.brand-title {
+  font-family: var(--font-title);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.brand-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  display: block;
+  margin-top: -4px;
+}
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--bg-base);
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.status-pill.connected .status-dot {
+  background: #2E7D32;
+}
+
+.status-pill.connected {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: #A5D6A7;
+}
+
+.status-pill.disconnected {
+  background: #FFEBEE;
+  color: var(--danger);
+  border-color: #FFCDD2;
+}
+
+.btn-stop {
+  background: var(--danger-bright);
+  color: #FFFFFF;
+  border: 2px solid #B71C1C;
+  border-radius: 12px;
+  padding: 9px 16px;
+  font-family: var(--font-title);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(198, 40, 40, 0.35);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-stop:hover {
+  transform: scale(1.03);
+}
+
+.btn-stop:active {
+  transform: scale(0.97);
+}
+
+/* ==========================================================================
+   Botones y Componentes Generales
+   ========================================================================== */
+.btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-main);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #FFFFFF;
+  border-color: #1B5E20;
+}
+
+.btn-secondary {
+  background: var(--secondary);
+  color: #FFFFFF;
+  border-color: #0277BD;
+}
+
+.btn-accent {
+  background: var(--accent);
+  color: #FFFFFF;
+  border-color: #BF360C;
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #FFFFFF;
+  border-color: #8E0000;
+}
+
+.btn-icon {
+  padding: 7px 11px;
+}
+
+.btn-tank-blocked {
+  background: #D32F2F !important;
+  color: #FFFFFF !important;
+  border-color: #B71C1C !important;
+  animation: blink-tank 1s ease-in-out infinite;
+}
+
+@keyframes blink-tank {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.98);
+  }
+}
+
+.input, .select, .textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: #FFFFFF;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--text-main);
+}
+
+.input:focus, .select:focus, .textarea:focus {
+  outline: 2px solid rgba(46, 125, 50, 0.25);
+  border-color: var(--primary);
+}
+
+.card {
+  background: var(--surface-soft);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 18px;
+}
+
+/* ==========================================================================
+   Contenedor Principal y Vistas
+   ========================================================================== */
+.app-main {
+  position: relative;
+  z-index: 10;
+  padding: 88px 24px 100px;
+  max-width: 1320px;
+  margin: 0 auto;
+}
+
+.login-wrapper {
+  min-height: calc(100vh - 160px);
+  display: grid;
+  place-items: center;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  text-align: center;
+}
+
+.login-card h1 {
+  color: var(--primary);
+  font-size: 2rem;
+  margin-bottom: 6px;
+}
+
+.form-group {
+  text-align: left;
+  margin-top: 14px;
+}
+
+.form-group label {
+  display: block;
+  font-weight: 700;
+  font-size: 0.88rem;
+  margin-bottom: 5px;
+  color: var(--text-muted);
+}
+
+.error-msg {
+  margin-top: 10px;
+  color: var(--danger);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+/* ==========================================================================
+   Vista Principal: Clima BME280 + Matriz 2x2 de Macetas
+   ========================================================================== */
+.climate-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.climate-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.climate-pill {
+  background: var(--surface-soft);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}
+
+.pots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.pot-card {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+}
+
+.pot-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+
+.pot-card-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pot-badge {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  background: #F1F5F9;
+}
+
+.streak-gris { color: #64748B; background: #F1F5F9; }
+.streak-naranja { color: #E65100; background: #FFF3E0; }
+.streak-rojo { color: #C62828; background: #FFEBEE; }
+.streak-morado { color: #6A1B9A; background: #F3E5F5; }
+.streak-azul { color: #0277BD; background: #E1F5FE; }
+.streak-sin_racha { color: #94A3B8; background: #F8FAFC; }
+
+.plant-visual {
+  width: 132px;
+  height: 132px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(232, 245, 233, 0.9), rgba(244, 247, 242, 0.4));
+}
+
+.plant-visual img {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+}
+
+.pot-state-pill {
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.state-optima { background: var(--primary-soft); color: var(--primary); }
+.state-sedienta { background: #FFF3E0; color: var(--accent); }
+.state-saturada { background: var(--secondary-soft); color: var(--secondary); }
+.state-desconectada { background: #ECEFF1; color: var(--text-muted); }
+
+/* ==========================================================================
+   Vista Detallada de Maceta (Primaria vs. Secundaria)
+   ========================================================================== */
+.view-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 920px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sensor-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.kpi-box {
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  text-align: center;
+}
+
+.kpi-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.kpi-value {
+  font-family: var(--font-title);
+  font-size: 1.45rem;
+  color: var(--primary);
+  margin-top: 4px;
+}
+
+.encarta-primaria {
+  font-size: 1.12rem;
+  line-height: 1.55;
+}
+
+.did-you-know-box {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: #FFF8E1;
+  border: 1.5px solid #FFE082;
+  color: #5D4037;
+  font-weight: 700;
+}
+
+.encarta-secundaria {
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.encarta-secundaria p {
+  margin-top: 8px;
+}
+
+.chart-canvas {
+  width: 100%;
+  height: 220px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.xyz-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* ==========================================================================
+   Asistente Flotante EVA (Colibrí animado por frame-swap CSS)
+   ========================================================================== */
+.eva-widget {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.eva-bubble {
+  max-width: 280px;
+  background: #FFFFFF;
+  border: 2px solid var(--primary);
+  border-radius: 16px 16px 4px 16px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-md);
+}
+
+.eva-launcher {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 3px solid var(--primary);
+  background: #FFFFFF;
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  position: relative;
+  display: grid;
+  place-items: center;
+  will-change: transform;
+  animation: eva-hover 2.8s ease-in-out infinite;
+}
+
+@keyframes eva-hover {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -7px, 0); }
+}
+
+.eva-sprite {
+  width: 66px;
+  height: 66px;
+  position: relative;
+}
+
+.eva-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  will-change: opacity;
+}
+
+.eva-frame-up {
+  animation: flap-up 0.36s steps(1, end) infinite;
+}
+
+.eva-frame-down {
+  animation: flap-down 0.36s steps(1, end) infinite;
+}
+
+@keyframes flap-up {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes flap-down {
+  0%, 49% { opacity: 0; }
+  50%, 100% { opacity: 1; }
+}
+
+.eva-chat-panel {
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  max-height: 72vh;
+  background: #FFFFFF;
+  border: 2px solid var(--primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.eva-chat-header {
+  background: var(--primary);
+  color: #FFFFFF;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.eva-chat-messages {
+  padding: 12px;
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-base);
+  min-height: 180px;
+}
+
+.msg-user {
+  align-self: flex-end;
+  background: var(--secondary);
+  color: #FFFFFF;
+  padding: 8px 12px;
+  border-radius: 14px 14px 4px 14px;
+  max-width: 85%;
+  font-size: 0.9rem;
+}
+
+.msg-eva {
+  align-self: flex-start;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  border-radius: 14px 14px 14px 4px;
+  max-width: 88%;
+  font-size: 0.9rem;
+}
+
+.eva-quick-questions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #FFFFFF;
+  border-top: 1px solid var(--border);
+}
+
+.eva-quick-btn {
+  font-size: 0.76rem;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.eva-controls-bar {
+  padding: 8px 12px;
+  background: #F8FAFC;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eva-voice-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.eva-input-row {
+  display: flex;
+  gap: 6px;
+}
+
+.mic-recording {
+  background: var(--danger) !important;
+  color: #FFFFFF !important;
+}
+
+/* ==========================================================================
+   Panel Admin y Pestaña de Tesis
+   ========================================================================== */
+.tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tab-btn {
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: #FFFFFF;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tab-btn.active {
+  background: var(--primary);
+  color: #FFFFFF;
+  border-color: #1B5E20;
+}
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.data-table th, .data-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.data-table th {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.charts-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+/* ==========================================================================
+   Modales (PIN 4 dígitos / Alerta)
+   ========================================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.52);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 380px;
+  background: #FFFFFF;
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+
+.pin-input {
+  font-family: var(--font-title);
+  font-size: 1.8rem;
+  letter-spacing: 0.45em;
+  text-align: center;
+  margin: 14px 0;
+}
