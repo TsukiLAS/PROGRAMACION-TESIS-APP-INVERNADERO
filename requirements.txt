@@ -1,9 +1,22 @@
-# Dependencias base - Fase 1 (E.D.E.N. / EVA - 100 % Offline, CPU-Only)
+# Dependencias base (E.D.E.N. / EVA - 100 % Offline, CPU-Only)
 fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
 pydantic>=2.9.0
 pyserial>=3.5
 psutil>=6.0.0
 matplotlib>=3.9.0
+pywebview>=5.1
+pyinstaller>=6.10.0
+
+# Pruebas automatizadas
 pytest>=8.3.0
 httpx>=0.27.0
+
+# ---------------------------------------------------------------------------
+# Dependencias opcionales de Edge AI (100 % Offline, CPU-Only)
+# Descomentar o instalar manualmente según el hardware del equipo destino:
+#   pip install llama-cpp-python faster-whisper piper-tts
+# ---------------------------------------------------------------------------
+# llama-cpp-python>=0.3.0
+# faster-whisper>=1.0.3
+# piper-tts>=1.2.0
